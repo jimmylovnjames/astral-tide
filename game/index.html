@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astral Tide - Celestial Card Duel</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div class="table-felt">
+      <div class="compass-ring" aria-hidden="true"></div>
+      <div class="star-dust" aria-hidden="true"></div>
+
+      <!-- Top HUD: Opponent + Tide + Controls -->
+      <header class="hud-top">
+        <div class="fighter-badge opponent-badge">
+          <div class="portrait opponent-portrait" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="38" height="38">
+              <circle cx="24" cy="24" r="21" fill="#1b1433" stroke="#d8b46a" stroke-width="2"/>
+              <path d="M27 11a13 13 0 1 0 10 21A10 10 0 1 1 27 11z" fill="#8fd3ff"/>
+              <circle cx="31" cy="18" r="2.2" fill="#ffe08a"/>
+              <circle cx="19" cy="15" r="1.4" fill="#ffe08a"/>
+            </svg>
+          </div>
+          <div class="fighter-meta">
+            <div class="fighter-name-row">
+              <span class="fighter-name">The Tidekeeper</span>
+              <span id="diff-pill" class="pill pill-dim">Adept</span>
+            </div>
+            <div class="life-bar-wrap">
+              <div class="life-bar-track"><div id="opp-life-bar" class="life-bar-fill opp-fill"></div></div>
+              <span id="opp-life-text" class="life-text">30 / 30 HP</span>
+              <span id="opp-ward-pill" class="ward-pill">WARD 0</span>
+            </div>
+          </div>
+          <div class="mana-box" title="Opponent Aether">
+            <span class="mana-label">AETHER</span>
+            <span id="opp-mana-text" class="mana-value">1 / 1</span>
+          </div>
+        </div>
+
+        <div class="center-status">
+          <div id="tide-banner" class="tide-banner tide-solar">
+            <span class="tide-kicker">CURRENT TIDE</span>
+            <div class="tide-row">
+              <span id="tide-icon" class="tide-icon"></span>
+              <span id="tide-name" class="tide-name">SOLAR</span>
+            </div>
+            <span id="tide-bonus" class="tide-bonus">Solar cards trigger Tide Surge</span>
+          </div>
+          <div class="meta-pills">
+            <span id="turn-pill" class="pill">TURN 1</span>
+            <span id="score-pill" class="pill pill-gold">SCORE 0</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-help" class="icon-btn" title="Rules (H)">Rules [H]</button>
+          <button id="btn-mute" class="icon-btn" title="Mute Audio (M)">SFX: On</button>
+          <button id="btn-restart" class="icon-btn" title="New Duel (R)">Restart</button>
+        </div>
+      </header>
+
+      <!-- Opponent Hand + Constructs -->
+      <section class="opponent-zone">
+        <div class="hand-meta opp-hand-meta">
+          <span class="zone-label">OPPONENT HAND</span>
+          <span id="opp-hand-count" class="count-badge">4 cards</span>
+          <span id="opp-deck-count" class="count-badge dim">Deck 16</span>
+        </div>
+        <div id="opp-hand" class="opp-hand" aria-label="Opponent Hand"></div>
+      </section>
+
+      <!-- Center Arena: Constructs, Clash Log, Deck/Discard, Turn Action -->
+      <main class="arena">
+        <div class="arena-left">
+          <div class="construct-shelf">
+            <div class="shelf-title">Tidekeeper Constructs</div>
+            <div id="opp-constructs" class="construct-slots"></div>
+          </div>
+          <div class="construct-shelf">
+            <div class="shelf-title">Your Constructs</div>
+            <div id="player-constructs" class="construct-slots"></div>
+          </div>
+        </div>
+
+        <div class="arena-center">
+          <div id="clash-stage" class="clash-stage">
+            <div id="last-played-slot" class="last-played-slot">
+              <div class="empty-clash">Play a card to channel the Astral Tide</div>
+            </div>
+            <div id="combat-log" class="combat-log" aria-live="polite"></div>
+          </div>
+          <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+        </div>
+
+        <div class="arena-right">
+          <div class="pile-cluster">
+            <div class="pile-card deck-pile">
+              <span class="pile-num" id="player-deck-count">16</span>
+              <span class="pile-lbl">DECK</span>
+            </div>
+            <div class="pile-card discard-pile">
+              <span class="pile-num" id="player-discard-count">0</span>
+              <span class="pile-lbl">DISCARD</span>
+            </div>
+          </div>
+          <button id="btn-end-turn" class="end-turn-btn">
+            <span class="end-turn-title">END TURN</span>
+            <span class="end-turn-hint">Space / E</span>
+          </button>
+          <div id="turn-indicator" class="turn-indicator your-turn">YOUR TURN</div>
+        </div>
+      </main>
+
+      <!-- Player Hand -->
+      <section class="player-zone">
+        <div id="player-hand" class="player-hand" aria-label="Your Hand"></div>
+      </section>
+
+      <!-- Bottom HUD: Player Stats & Controls Hint -->
+      <footer class="hud-bottom">
+        <div class="fighter-badge player-badge">
+          <div class="portrait player-portrait" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="38" height="38">
+              <circle cx="24" cy="24" r="21" fill="#102a2e" stroke="#f0c869" stroke-width="2"/>
+              <polygon points="24,8 28,19 39,24 28,29 24,40 20,29 9,24 20,19" fill="#f7d378"/>
+              <circle cx="24" cy="24" r="4.5" fill="#102a2e"/>
+            </svg>
+          </div>
+          <div class="fighter-meta">
+            <div class="fighter-name-row">
+              <span class="fighter-name">Starweaver (You)</span>
+              <span id="surges-pill" class="pill pill-gold">SURGES 0</span>
+            </div>
+            <div class="life-bar-wrap">
+              <div class="life-bar-track"><div id="player-life-bar" class="life-bar-fill player-fill"></div></div>
+              <span id="player-life-text" class="life-text">30 / 30 HP</span>
+              <span id="player-ward-pill" class="ward-pill">WARD 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-mana-panel">
+          <div class="mana-header">
+            <span class="mana-label">AETHER CRYSTALS</span>
+            <span id="player-mana-text" class="mana-value">1 / 1</span>
+          </div>
+          <div id="player-mana-gems" class="mana-gems"></div>
+        </div>
+
+        <div class="controls-hint">
+          <span><strong>Click</strong> or <strong>1-6</strong> select</span>
+          <span><strong>Enter</strong> play card</span>
+          <span><strong>Space</strong> end turn</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="overlay-title" class="overlay visible">
+      <div class="title-card">
+        <div class="title-emblem" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="66" height="66">
+            <circle cx="40" cy="40" r="36" fill="none" stroke="#e8c36e" stroke-width="2" stroke-dasharray="4 3"/>
+            <polygon points="40,8 48,30 70,40 48,50 40,72 32,50 10,40 32,30" fill="#f3cf7a"/>
+            <circle cx="40" cy="40" r="10" fill="#0d1e26" stroke="#8ad8ff" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="title-kicker">CELESTIAL TACTICAL CARD DUEL</div>
+        <h1 class="game-title">ASTRAL TIDE</h1>
+        <p class="title-tagline">Command four arcane suits, ride the shifting Astral Tide for Surge combos, and shatter the Tidekeeper before your Starlight fades.</p>
+
+        <div id="title-showcase" class="title-showcase" aria-hidden="true"></div>
+
+        <div class="title-rules-grid">
+          <div class="rule-chip"><strong>1. Spend Aether</strong><br/>Gain +1 max Aether each turn (up to 8).</div>
+          <div class="rule-chip"><strong>2. Ride the Tide</strong><br/>Match the Current Tide suit to trigger bonus Tide Surges.</div>
+          <div class="rule-chip"><strong>3. Shatter 30 HP</strong><br/>Build Ward shields, summon Constructs, and break your rival.</div>
+        </div>
+
+        <div class="difficulty-row" role="group" aria-label="Difficulty">
+          <button class="diff-btn" data-diff="apprentice">Apprentice</button>
+          <button class="diff-btn active" data-diff="adept">Adept</button>
+          <button class="diff-btn" data-diff="archon">Archon</button>
+        </div>
+
+        <div class="title-cta-row">
+          <button id="btn-start" class="primary-btn">DEAL NEW DUEL [ENTER]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Screen Overlay (Win / Loss) -->
+    <div id="overlay-end" class="overlay">
+      <div id="end-modal" class="end-card win-mode">
+        <div id="end-kicker" class="end-kicker">DUEL COMPLETE</div>
+        <h2 id="end-title" class="end-title">VICTORY</h2>
+        <p id="end-subtitle" class="end-subtitle">You mastered the Astral Tide and shattered the Tidekeeper.</p>
+        <div class="end-stats-grid">
+          <div class="stat-tile"><span class="stat-lbl">FINAL SCORE</span><span id="end-score" class="stat-val">0</span></div>
+          <div class="stat-tile"><span class="stat-lbl">YOUR LIFE</span><span id="end-player-hp" class="stat-val">0 HP</span></div>
+          <div class="stat-tile"><span class="stat-lbl">RIVAL LIFE</span><span id="end-opp-hp" class="stat-val">0 HP</span></div>
+          <div class="stat-tile"><span class="stat-lbl">TURNS</span><span id="end-turns" class="stat-val">0</span></div>
+          <div class="stat-tile"><span class="stat-lbl">TIDE SURGES</span><span id="end-surges" class="stat-val">0</span></div>
+          <div class="stat-tile"><span class="stat-lbl">RANK</span><span id="end-rank" class="stat-val rank-val">A</span></div>
+        </div>
+        <div class="end-actions">
+          <button id="btn-play-again" class="primary-btn">PLAY AGAIN [ENTER]</button>
+          <button id="btn-to-title" class="secondary-btn">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="overlay-help" class="overlay">
+      <div class="help-card">
+        <h2>How to Play Astral Tide</h2>
+        <ul>
+          <li><strong>Objective:</strong> Reduce the Tidekeeper's Life from 30 to 0 before yours reaches 0.</li>
+          <li><strong>Aether:</strong> You start with 1 Aether and gain +1 max Aether each turn (up to 8), refilling every turn.</li>
+          <li><strong>Four Suits:</strong> <span class="txt-solar">Solar</span> (direct damage), <span class="txt-lunar">Lunar</span> (Ward &amp; draw), <span class="txt-verdant">Verdant</span> (Constructs &amp; drain), <span class="txt-umbral">Umbral</span> (pierce &amp; combo).</li>
+          <li><strong>Tide Surge:</strong> Each turn rotates the Current Tide suit. Playing a card of that suit activates its golden Surge bonus!</li>
+          <li><strong>Ward:</strong> Absorbs incoming damage before your Life is hit (except Piercing Umbral strikes).</li>
+          <li><strong>Constructs:</strong> Permanent relics (up to 2) that fire automatically at the start of your turn.</li>
+          <li><strong>Controls:</strong> Click a card or press <strong>1-6</strong> / <strong>Arrow keys</strong> + <strong>Enter</strong> to play. Press <strong>Space</strong> or <strong>E</strong> to End Turn.</li>
+        </ul>
+        <button id="btn-close-help" class="primary-btn">CLOSE [H / ESC]</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
